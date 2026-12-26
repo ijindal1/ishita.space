@@ -6,6 +6,6 @@ export default defineConfig({
   site: 'https://ishita.space',
   output: 'static',
   integrations: [
-    sitemap(),
+    sitemap({ customPages: ['https://ishita.space/hello-world/'] }),
   ],
 });
