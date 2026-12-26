@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Ishita Jindal</title><description>Writing about AI and memory.</description><link>https://ishita.space/</link><language>en-us</language><item><title>Building in Public with AI</title><link>https://ishita.space/blog/hello-world/</link><guid isPermaLink="true">https://ishita.space/blog/hello-world/</guid><description>How I used Claude Code to design and ship my personal site in a single session — from WebGL particles to full-bleed video backgrounds.</description><pubDate>Wed, 18 Feb 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;This is a placeholder post. Replace with your actual content.&lt;/p&gt;
+&lt;h2&gt;The Process&lt;/h2&gt;
+&lt;p&gt;I started with a dark glitch brutalist design — monospace fonts, CSS-only glitch animations, a purely static HTML page. Then things evolved.&lt;/p&gt;
+&lt;h2&gt;What I Learned&lt;/h2&gt;
+&lt;p&gt;Writing about your process while building is one of the best ways to think clearly about what you&apos;re making and why.&lt;/p&gt;
+</content:encoded></item></channel></rss>
