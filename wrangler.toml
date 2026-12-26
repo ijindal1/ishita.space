@@ -4,3 +4,12 @@ compatibility_date = "2024-09-23"
 
 [vars]
 APP_URL = "https://ishita.space"
+
+# Private game metrics. Preview builds never use the production database.
+[[d1_databases]]
+binding = "MARA"
+database_name = "masai-mara-gameplay"
+database_id = "2d736ee1-485e-4744-a984-dd4538b09ffe"
+
+[env.preview]
+d1_databases = []
