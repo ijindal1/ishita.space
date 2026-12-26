@@ -13,6 +13,139 @@
 <link rel="preload" as="fetch" crossorigin href="./land/visitors.bin">
 <link rel="preload" as="fetch" crossorigin href="./land/portal.bin">
 <link rel="preload" as="fetch" crossorigin href="./land/rooms.bin">
+<script>// Inlined only by the website build. No access to the journal, the album,
+// location coordinates, account identifiers or persistent browser storage.
+(() => {
+  try {
+    const params = new URLSearchParams(location.search);
+    const qa = params.get('mara_check') === '1';
+    if (location.protocol === 'file:' ||
+        (location.hostname !== 'ishita.space' && !qa) ||
+        navigator.globalPrivacyControl || navigator.doNotTrack === '1' ||
+        params.get('analytics') === 'off' ||
+        (!qa && (navigator.webdriver || /bot\b|crawler|spider|HeadlessChrome|preview\b/i.test(navigator.userAgent)))) return;
+
+    function channel() {
+      const tag = (params.get('utm_source') || params.get('ref') || '').toLowerCase();
+      if (['x', 'twitter', 't.co'].includes(tag)) return 'X';
+      if (['yc', 'astra-games', 'ycombinator'].includes(tag)) return 'YC';
+      if (tag === 'linkedin') return 'LinkedIn';
+      if (tag === 'instagram') return 'Instagram';
+      let host;
+      try { host = new URL(document.referrer).hostname.toLowerCase(); } catch { return 'Direct / unknown'; }
+      const from = domain => host === domain || host.endsWith('.' + domain);
+      if (from('ycombinator.com')) return 'YC';
+      if (from('x.com') || from('twitter.com') || from('t.co')) return 'X';
+      if (from('linkedin.com') || from('lnkd.in')) return 'LinkedIn';
+      if (from('instagram.com')) return 'Instagram';
+      if (from('ishita.space')) return 'Website';
+      return 'Other';
+    }
+
+    // One ephemeral key per page load. Each request is a cumulative snapshot.
+    // A retry, a late packet, or two end-of-page callbacks cannot add a play.
+    const data = {
+      v: 1, id: crypto.randomUUID(), source: channel(), qa: +qa,
+      ready: 0, failed: 0, entry: 'none', seconds: 0, lenses: 0, spotted: 0,
+      photos: 0, night: 0, balloon: 0, river: 0, crossing: 0
+    };
+    let opened = false, entered = false, lastBody = '', version = 0;
+    let active = 0, next = 15, timer, retry, retries = 0, stopped = false;
+    let interacted = false, route = 'explore', glassesUp = false;
+    let lastInput = 0, lastFrame = null;
+    function send() {
+      clearTimeout(timer); timer = undefined;
+      if (stopped || !opened) return;
+      const body = JSON.stringify(data);
+      if (body === lastBody) return;
+      lastBody = body;
+      const sent = ++version;
+      function lost() {
+        if (sent !== version) return;
+        lastBody = '';
+        if (retries < 3 && !document.hidden) {
+          clearTimeout(retry);
+          retry = setTimeout(send, 3000 * (2 ** retries++));
+        }
+      }
+      try {
+        fetch('/api/mara/visit', {
+          method: 'POST', headers: {'Content-Type':'application/json'}, body,
+          credentials: 'omit', referrerPolicy: 'origin', mode: 'same-origin',
+          keepalive: true, cache: 'no-store'
+        }).then(r => {
+          if (sent !== version) return;
+          if (r.status >= 500) lost();
+          else if (!r.ok) stopped = true;
+          else retries = 0;
+        }, lost);
+      } catch { lost(); }
+    }
+    function schedule() {
+      if (timer === undefined && !stopped) timer = setTimeout(send, 900);
+    }
+    function open() {
+      if (!opened && !document.hidden && !document.prerendering) {
+        opened = true;
+        send();
+      }
+    }
+    function leave() { lastFrame = null; send(); }
+    function action(e) {
+      if (!e.isTrusted || document.hidden) return;
+      interacted = true;
+      lastInput = performance.now();
+      if (!entered && e.type === 'click') {
+        const id = e.target.closest?.('button')?.id;
+        if (id === 'arrival') route = 'begin';
+        else if (id === 'continueStay') route = 'resume';
+        else if (id === 'stepIn') route = 'scene';
+      }
+    }
+    for (const evt of ['pointerdown','keydown','touchstart','wheel','click']) {
+      addEventListener(evt, action, {passive:true, capture:true});
+    }
+    addEventListener('pagehide', leave);
+    addEventListener('online', () => { retries = 0; send(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); else open(); });
+    document.addEventListener('prerenderingchange', open);
+    open();
+    window.maraVisit = {
+      ready() { data.ready = 1; schedule(); },
+      failed() { data.failed = 1; lastFrame = null; send(); },
+      pause() { lastFrame = null; },
+      photo() { if (entered) { data.photos = Math.min(9999, data.photos + 1); schedule(); } },
+      frame(lens, spotted, night, balloon, river, crossing) {
+        if (!interacted || !data.ready || document.hidden || stopped) return;
+        const now = performance.now();
+        const start = !entered;
+        if (start) {
+          entered = true;
+          data.entry = route;
+        }
+        // Called only from a rendered, in-game frame. Do not charge a player
+        // for inactive tabs, blocking dialogs, freezes or a forgotten window.
+        if (lastFrame !== null && now - lastFrame < 2000 && now - lastInput < 180000) {
+          active += Math.max(0, now - lastFrame);
+          data.seconds = Math.min(86400, Math.floor(active / 1000));
+        }
+        lastFrame = now;
+        if (lens && !glassesUp) { data.lenses = Math.min(9999, data.lenses + 1); schedule(); }
+        glassesUp = lens;
+        if (lens && spotted && !data.spotted) { data.spotted = 1; schedule(); }
+        if (night && !data.night) { data.night = 1; schedule(); }
+        if (balloon && !data.balloon) { data.balloon = 1; schedule(); }
+        if (river && !data.river) { data.river = 1; schedule(); }
+        if (crossing && !data.crossing) { data.crossing = data.river = 1; schedule(); }
+        if (start || data.seconds >= next) {
+          if (!start) next = next < 60 ? next * 2 : next + 60;
+          send();
+        }
+      }
+    };
+  } catch { /* Statistics must never interfere with the safari. */ }
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b2019">
 <title>Masai Mara</title>
@@ -20,10 +153,13 @@
 <meta property="og:title" content="Masai Mara">
 <meta property="og:type" content="website">
 <meta property="og:description" content="The safari begins before you unpack. An interactive 3D journey from Sekenani Gate to a tent, the plains and the river.">
-<meta property="og:image" content="https://ishita.space/masai-mara/land/opening.jpg">
+<meta property="og:image" content="https://ishita.space/masai-mara/land/opening.jpg?v=sunset">
+<meta property="og:image:width" content="1459">
+<meta property="og:image:height" content="820">
+<meta property="og:image:alt" content="Giraffes cross the dirt track in front of the jeep at sunset, with Sekenani Gate in the side mirror.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23203328%22%2F%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2212%22%20r%3D%227%22%20fill%3D%22%23f3bb6e%22%2F%3E%3Cpath%20d%3D%22M4%2015q-1-3%204-3%201-4%207-2%204-3%208%201%205%200%205%204h-6l-5%204v4l6%202H8l6-2%201-5-6-3Zm8%200%204%202%203-2Z%22%20fill%3D%22%23fff2da%22%20fill-rule%3D%22evenodd%22%2F%3E%3C%2Fsvg%3E">
-  <script type="module" crossorigin src="./assets/index-CfvGC5S3.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-1qsy2Tw0.css">
+  <script type="module" crossorigin src="./assets/index-wUu3VmpG.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CCKedDJ7.css">
 </head>
 <body data-mode="title">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -231,9 +367,15 @@
 </section>
 <div id="flash" hidden></div>
 <div id="toast" role="status" hidden></div>
+<div id="travelStatus" role="status" hidden><span></span></div>
 <button id="proof" hidden aria-pressed="false" aria-label="Favourite this photo" title="Keep as a favourite"><img alt=""><span role="status"></span><i aria-hidden="true">☆</i></button>
-<div id="load"><img id="arrivalImage" src="./land/opening.jpg" alt="" fetchpriority="high"><div class="kicker" role="status" id="wait">Opening the reserve</div></div>
+<div id="load"><img id="arrivalImage" src="./land/opening.jpg?v=sunset" alt="" fetchpriority="high"><div class="kicker" role="status" id="wait">Opening the reserve</div></div>
 </main>
+<dialog id="sunsetView" aria-label="Giraffes at sunset">
+  <button id="leaveSunset" class="glass dismiss">Back to my trip</button>
+  <button id="playSunset" class="glass">Pause</button>
+  <button id="sunsetGate" class="primary">Start at the gate</button>
+</dialog>
 <dialog id="walkMap" aria-labelledby="mapTitle">
   <button class="close" aria-label="Close"><svg><use href="#closer"/></svg></button>
   <div class="kicker">Sarova Mara &nbsp; / &nbsp; Walking paths</div>
@@ -269,7 +411,8 @@
     <p>Land cover © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://doi.org/10.5281/zenodo.7254221" target="_blank" rel="noopener">Zanaga et al., ESA WorldCover 2021 v200</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The game groups the original classes into 30 m cells to guide ground colour and planting.</p>
     <p>Sky and surface maps by <a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven</a>. Character meshes and fitted assets from MakeHuman and MPFB. These assets are CC0. The characters, conversations and sounds are original to the game. Built with Codex and <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a>.</p>
     <p>Relief produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA. All rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
-    <p><a href="./NOTICE.txt" target="_blank" rel="noopener">Full credits and licences</a></p>
+    <p>We count visits, play time and activities to improve the game. Photos, journal text and saves stay in your browser. We respect Global Privacy Control and Do Not Track. <a href="./?analytics=off">Reload without analytics</a></p>
+  <p><a href="./NOTICE.txt" target="_blank" rel="noopener">Full credits and licences</a></p>
   </details>
 </dialog>
 <dialog id="outings" aria-labelledby="planTitle">
