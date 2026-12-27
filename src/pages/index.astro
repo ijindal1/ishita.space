@@ -164,6 +164,15 @@ header a{display:inline-flex;align-items:baseline;gap:.23em;border-bottom:1px so
   position:absolute;left:var(--edge);top:32.7svh;width:max(19.7vw,286px);
   display:grid;gap:clamp(32px,6.1svh,88px);
 }
+/* Keep the last link legible where the distant fir meets the lines of type.
+   Attach the light to the end of the copy, including when the lines wrap. */
+@media(min-aspect-ratio:86/100){
+  .works::before{
+    content:"";position:absolute;pointer-events:none;
+    bottom:calc(-12svh - 19px);left:-12vw;width:max(37vw,325px);height:29svh;
+    background:radial-gradient(ellipse closest-side at 41% 51%,#cef0e5cf 0%,#cceedfc4 27%,transparent);
+  }
+}
 h2 a{position:relative;display:inline-block}
 h2 .arrow{position:absolute;top:32%;left:calc(100% + .38em);opacity:0;width:.71em;height:.52em;transition:opacity .23s,transform .24s}
 h2 a:is(:focus-visible,:hover) .arrow{opacity:1;transform:translateX(3px)}
