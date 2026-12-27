@@ -77,6 +77,53 @@ function sectionAt(rows,y){
   });
 }
 
+// Grow from the original attachment point. Each tepal has its own
+// curvature and a rolled lip, in coordinates fixed to the surface.
+function rise(a,b,v){
+  const t=clamp((v-a)/(b-a),0,1);
+  return t*t*(3-2*t);
+}
+function curl(seed,k,s,v,x){
+  const phase=seed*.673+2.4*k;
+  const edge=rise(.63,.995,v);
+  const upper=rise(.38,.94,v);
+  const pleat=sin(10*s+phase+1.6*v)+.42*sin(18*s+phase*2-v);
+  const roll=rise(.68,.91,v);
+  // The far pink bloom has a tightly nested crown. Its three overlapping
+  // tips bend along the shared curve so the narrow folds stay attached.
+  if(seed===57){
+    return [.018*upper*sin(5*x+v),edge*(.021*sin(11*x+.35)+.015*cos(19*x+v)),
+      .016*upper*pleat];
+  }
+  const side=2*s-1;
+  let dx=.016*upper*sin(3.8*v+phase);
+  let dy=edge*(.013*pleat+.019*side*cos(phase));
+  let dz=.024*upper*pleat+.018*side*roll;
+  if(seed===7){
+    // The backlit shoulder tips out, the front lip curls forward, and
+    // the far tepal turns away. Leave the overlaps intact below the rim.
+    if(k===0){
+      dx-=roll*(.008+.084*s*s);
+      dy+=roll*(.032-.009*s+.018*sin(8*s-.55));
+      dz-=.056*roll*s;
+    }else if(k===1){
+      // Retain width at the rounded crown when the sides fold in.
+      dx+=upper*(.041*(1-s)-.039*s*s)+edge*(.006+.047*side);
+      dy=.28*dy+edge*(.013+.014*sin(PI*s)-.021*s+.005*cos(8*s+.85));
+      dz+=.046*roll*(1-s);
+    }else if(k===2){
+      dx+=.059*roll*(1-s)-.009*upper*s;
+      dy=.43*dy-roll*(.039-.026*s+.006*sin(7*s));
+      dz-=.058*upper;
+    }
+  }else{
+    dx+=.019*roll*sin(phase)*side;
+    dy+=roll*(.032*cos(phase)+.012*sin(7*s+phase));
+    dz+=.026*roll*cos(phase);
+  }
+  return [dx,dy,dz];
+}
+
 export function corolla(surface,seed,resolution){
   const [profile,base,aspect,hand]=cultivars[seed];
   const root=profile[0][0],height=root-profile.at(-1)[0];
@@ -114,7 +161,9 @@ export function corolla(surface,seed,resolution){
       }
       const tip=profile===mauve && k===0 ? 33*clamp((px-179)/70,0,1)**2*clamp((137-y)/56,0,1):0;
       const x=hand*(px-base)*aspect/refHeight;
-      return [x,v*height/refHeight,z,clamp(texX,left,right)/1254,1-(y-tip)/1254];
+      const [dx,dy,dz]=curl(seed,k,s,v,x);
+      return [x+hand*dx,v*height/refHeight+dy,z+dz,
+        clamp(texX,left,right)/1254,1-(y-tip)/1254];
     });
   }
   // The back ring comes into view in the gaps as each flower opens.

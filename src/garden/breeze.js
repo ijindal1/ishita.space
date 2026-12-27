@@ -6,7 +6,8 @@ export function drift(seconds, x, seed, h) {
   const size = max(0, min(1, (h - .1) / .34));
   const phase = seed * 2.399963;
   const t = seconds - 2.75*x - .36*size - .19*sin(phase);
-  const strength = .59 + .26*sin(.403*t+.68) + .15*cos(.163*t+.2);
+  const gust = .53 + .30*sin(.403*t+.68) + .17*cos(.163*t+.2);
+  const strength = .115 + .884*gust*gust;
   const wave = .94*t + .54*sin(.47*t) + .27*sin(.29*t-x);
   const eddy = (1.86-.38*size)*t + phase + .44*sin(.77*t+phase);
   const flutter = sin(eddy)*(1-.48*size);

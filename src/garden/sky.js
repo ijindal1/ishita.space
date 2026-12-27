@@ -2,11 +2,12 @@ import {Mesh, PlaneGeometry, ShaderMaterial} from 'three';
 
 // A distant layer drawn at the far plane, behind the opaque plants. The
 // camera sees layer 1, the light's depth camera only sees layer 0.
-export function sky(meadow,clouds,weather){
+export function sky(meadow,clouds,weather,pine){
   const panel=new Mesh(new PlaneGeometry(2,2),new ShaderMaterial({
     uniforms:{
       ...weather,meadow:{value:meadow},clouds:{value:clouds},
-      origin:{value:meadow.offset},crop:{value:meadow.repeat}
+      origin:{value:meadow.offset},crop:{value:meadow.repeat},
+      pine:{value:pine},aspect:{value:1}
     },
     depthWrite:false,
     vertexShader:`
@@ -21,10 +22,46 @@ export function sky(meadow,clouds,weather){
 }
 
 const skyShader=`
-uniform sampler2D meadow,clouds;
+uniform sampler2D meadow,clouds,pine;
+uniform float aspect;
 uniform vec2 origin,crop,sunUV;
 uniform float lightTime,radiance;
 varying vec2 st;
+// Borrow the actual edge of the evergreen from the original film poster.
+// A luminance key keeps the pinpricks of open sky between branches.
+vec3 treeline(vec3 base){
+  float phone=1.-step(.86,aspect);
+  float y=1.-st.y;
+  float d=1.-st.x;
+  float start=mix(.108,.151,phone);
+  float down=(y-start)/(.933-start);
+  float breadth=mix(clamp(.44/aspect,.186,.297),.445,phone);
+  float dx=(d/breadth)*209.+mix(6.,12.,phone);
+  float py=460.+406.*down+.138*dx;
+  if(dx<223. && py>420.){
+    // Below the lowest clean bough, continue the silhouette into the field.
+    float low=max(0.,py-864.);
+    vec2 uv=vec2(max(1.,dx-low*.14),min(py,864.-low*.39));
+    vec3 needle=textureLod(pine,vec2(uv.x/960.,1.-uv.y/1440.),.28).rgb;
+    float matte=(1.-smoothstep(.24,.56,needle.g))*(1.-smoothstep(196.,218.,dx));
+    matte*=smoothstep(422.,471.,py);
+    float glint=smoothstep(.12,.47,needle.r);
+    vec3 fir=mix(vec3(.073,.086,.091),vec3(.253,.204,.128),glint);
+    fir+=vec3(.048,.042,.037)*smoothstep(.54,.98,down);
+    base=mix(base,fir,matte*.946);
+  }
+  // Smaller, more distant trees rise from the other side of the frame.
+  float sx=st.x/mix(.245,.36,phone);
+  float sy=(y-mix(.694,.705,phone))/.304;
+  if(sx<1. && sy>0.){
+    vec2 uv=vec2(950.-sx*245.,771.+sy*268.);
+    vec3 needles=textureLod(pine,vec2(uv.x/960.,1.-uv.y/1440.),1.15).rgb;
+    float mask=(1.-smoothstep(.215,.574,needles.g))*(1.-smoothstep(.86,1.,sx));
+    mask*=smoothstep(.025,.193,sy)*smoothstep(.72,.90,y);
+    base=mix(base,needles*vec3(.48,.51,.5)+vec3(.043,.085,.104),mask*.96);
+  }
+  return base;
+}
 void main(){
   vec2 uv=origin+st*crop;
   vec2 beam=(st-sunUV)*crop*vec2(1.7778,1.);
@@ -74,5 +111,7 @@ void main(){
   ground=mix(ground,vec3(.326,.562,.58),.24-.16*field);
   ground+=vec3(.133,.111,.047)*exp(-beam.x*beam.x*9.)*cover*(1.-.68*field);
   vec3 ink=mix(ground,sky,air);
+  ink=mix(ink,ink*vec3(.778,.815,.883)+vec3(.015,.014,.032),smoothstep(.35,.96,st.x));
+  ink=treeline(ink);
   gl_FragColor=vec4(ink,1.);
 }`;

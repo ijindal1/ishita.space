@@ -10,15 +10,16 @@ import {tulip} from './botany.js';
 import {pollen} from './pollen.js';
 import {printShader} from './print.js';
 
-const {sin,hypot,min,max,abs}=Math;
+const {sin,cos,hypot,min,max,abs}=Math;
 const {clamp,lerp,smoothstep}=MathUtils;
 
 export async function startGarden(canvas){
   const renderer=new WebGLRenderer({canvas,alpha:false,powerPreference:'low-power',antialias:false});
   const {light,weather,update,cast}=sunlight(),loader=new TextureLoader();
-  const [panorama,clouds,...petals]=await Promise.all([
+  const [panorama,clouds,pine,...petals]=await Promise.all([
     loader.loadAsync('/garden/meadow.webp'),
-    loader.loadAsync('/garden/afternoon.webp'),loader.loadAsync('/garden/specimens.webp'),
+    loader.loadAsync('/garden/afternoon.webp'),loader.loadAsync('/garden/pine.jpg'),
+    loader.loadAsync('/garden/specimens.webp'),
     loader.loadAsync('/garden/specimens-b.webp')
   ]);
   const target=new WebGLRenderTarget(1,1,{depthBuffer:true});
@@ -28,7 +29,8 @@ export async function startGarden(canvas){
   target.texture.minFilter=LinearMipmapLinearFilter;
   const world=new Scene(),camera=new PerspectiveCamera(45,1,.01,60);
   camera.layers.enable(1);
-  world.add(sky(panorama,clouds,weather));
+  const distance=sky(panorama,clouds,weather,pine);
+  world.add(distance);
   const dust=pollen(), wisps=[pollen(true),pollen(true),pollen(true)];
   const grains=[dust,...wisps];
   for(const g of grains)world.add(g.cloud);
@@ -65,29 +67,32 @@ export async function startGarden(canvas){
     for(const g of grains)g.clear();
     const aspect=width/height;
     camera.aspect=aspect;camera.updateProjectionMatrix();
-    // Match the stems to the open spaces between the text blocks, with a
-    // different planting plan on narrow screens. Keep the petals at full scale.
+    // Look up from below the flower heads. Keep just a sliver of the field.
     const wide=smoothstep(aspect,.86,1.62);
+    distance.material.uniforms.aspect.value=aspect;
     const crop=lerp(.392,.815,smoothstep(aspect,.4,1.68));
-    panorama.repeat.set(crop,.958);
-    panorama.offset.set(.322-crop*.372,.021);
+    panorama.repeat.set(crop,.874);
+    panorama.offset.set(.322-crop*.39,.106);
     if(portrait()){
       // Leave clear sky behind the last link on short screens.
       const copy=document.getElementById('works').getBoundingClientRect();
       const y=(copy.bottom+22)/height;
-      const h=min(aspect*.626,.362);
-      plant(7,.815,max(.535,y+.48*h),h,-.194,0,3.9,62,0);
-      plant(32,.149,.805,min(aspect*.453,.25),.214,1,5.4,34,.018);
-      plant(13,.456,.876,min(aspect*.203,.142),-.08,-.68,6.6,32,.025);
-      plant(57,.973,.415,min(aspect*.243,.17),-.16,-.72,7.2,28,.041);
+      const h=min(aspect*.642,.392);
+      const center=max(.535,y+.54*h);
+      plant(7,.711,center,h,-.222,0,3.9,62,0);
+      plant(32,.033,.943,min(aspect*.467,.267),.098,1,5.4,38,.034);
+      plant(57,.864,center+h*.627,min(aspect*.406,.22),-.115,-.72,7.2,36,.055);
     }else{
-      // A pair of tall staggered blooms, with a smaller group in the light.
-      plant(7,lerp(.657,.642,wide),.502,min(aspect*.348,.477),-.129,0,3.9,62,0);
-      plant(32,lerp(.334,.312,wide),lerp(.844,.822,wide),min(aspect*.209,.259),-.172,1,5.4,34,.018);
-      plant(13,lerp(.946,.92,wide),.526,min(aspect*.224,.303),.192,-.68,6.6,32,.025);
-      plant(57,lerp(.51,.46,wide),.803,min(aspect*.129,.147),.118,-.72,7.2,28,.041);
-      plant(33,.022,1.009,min(aspect*.256,.316),.197,.876,3.085,34,.116);
-      plant(67,.814,.923,min(aspect*.197,.249),-.195,-.32,3.14,34,.061);
+      // Let the large cup obscure part of a receding bloom.
+      const panoramic=smoothstep(aspect,1.65,2.32);
+      const x=lerp(.708,.633,wide)-.042*panoramic;
+      const h=min(aspect*.385,.565)+.078*panoramic;
+      const y=lerp(.49,.462,wide)-.009*panoramic;
+      plant(7,x,y,h,-.228,0,3.9,62,0);
+      plant(57,x+.306*h/aspect,y+.672*h,min(aspect*.227,.328)+.038*panoramic,
+        -.102,-.72,6.85,42,.057);
+      const bank=lerp(.368,.26,wide)-.04*panoramic;
+      plant(32,bank,1.001,min(aspect*.29,.389),.094,1,5.5,44,.032);
     }
     air.reset();
   }
@@ -178,7 +183,9 @@ export async function startGarden(canvas){
     previous=now;seconds+=dt;
     air.advance(seconds);
     // The lens is independent of pointer position, even during long strokes.
-    camera.position.set(.017*sin(seconds*.295),.014*sin(seconds*.417),.045*sin(seconds*.36));
+    const push=.5-.5*cos(seconds*.246+.29*sin(seconds*.395));
+    camera.position.set(.031*sin(seconds*.215),.021*sin(seconds*.257),
+      -.292*push+.032*sin(seconds*.344));
     camera.lookAt(0,0,-8.1);
     camera.updateMatrixWorld();
     update(camera,panorama,seconds);

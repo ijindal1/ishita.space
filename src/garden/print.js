@@ -96,7 +96,10 @@ void main(){
  }
  ink+=.039*(press-.5)+.046*(wear-.5);
  ink+=.028*vec3(lint-.5,tooth-.5,.5-lint);
- ink*=1.027-.21*dot(st-.5,st-.5);
+ // Let the flower beds fall away in shadow, preserving the lit petal rims.
+ float shade=smoothstep(.24,.88,st.x)*smoothstep(.37,.86,length(st-.43));
+ ink*=1.021-.285*dot(st-.5,st-.5)-.12*shade;
+ ink=mix(ink,ink*vec3(.60,.60,.72)+vec3(.022,.009,.018),1.-smoothstep(-.03,.24,st.y));
  gl_FragColor=vec4(ink,1.);
 }
 `;

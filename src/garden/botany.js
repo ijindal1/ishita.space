@@ -71,8 +71,8 @@ void main(){
     q.xy=rot(tilt)*q.xy;n.xy=rot(tilt)*n.xy;
   }else{
     float flex=pow(uv.y,2.)*leaf;
-    q.x+=flex*(.076*sin(clock*.99+organ.y*3.)+wind.y*.5);
-    q.z+=flex*.053*cos(clock*1.42+organ.y);
+    q.x+=flex*(.023*sin(clock*.89+organ.z)+wind.y*.36);
+    q.z+=flex*.018*cos(clock*1.12+organ.z);
   }
   float s=clamp(1.+q.y/lengthStem,0.,1.);
   if(organ.x<.5) s=1.;
@@ -172,20 +172,44 @@ void main(){
     vec3 skylit=col*vec3(.743,.762,.904)+vec3(.016,.012,.031);
     vec3 golden=col*vec3(1.275,1.067,.957)+vec3(.085,.041,.012);
     col=mix(skylit,golden,diffuse);
-    col+=vec3(.116,.078,.044)*thin*beam*(.35+facing);
+    col+=vec3(.095,.069,.039)*thin*beam*(.35+facing);
+    col*=mix(vec3(1.),vec3(.932,.901,.941),smoothstep(.35,.98,intensity));
     col*=1.-.28*layer;
-    col=mix(vec3(.106,.065,.088),col,.25+.75*smoothstep(.069,.491,h+.072*lightThrough));
+    col=mix(vec3(.106,.065,.088),col,.19+.81*smoothstep(.087,.538,h+.065*lightThrough));
     float edge=pow(rim,2.9)*tip;
     col+=vec3(1.,.75,.42)*edge*facing*(.12+.29*lit);
     col+=.09*vec3(1.,.71,.49)*pow(max(0.,dot(n,normalize(edgeDirection+vec3(0.,0.,.92)))),14.)*h*beam;
+
+    // Light through a single layer of tissue. The depth pass attenuates
+    // overlaps, while the pigment and fine ribs vary the optical thickness.
+    float across=.5-.5*cos(3.141593*st.x);
+    float margin=1.-smoothstep(.002,.085,min(across,1.-across));
+    float lip=smoothstep(.64,.995,h);
+    float fringe=max(.91*lip,margin*.86)*smoothstep(.34,.82,h);
+    // In the turn of the forward petal the lip narrows into a short
+    // crescent. The edges lose thickness faster there than at the tip.
+    float taper=smoothstep(.57,.776,h)*(1.-smoothstep(.775,.924,h));
+    float lipWidth=.005+.056*taper;
+    float crescent=(1.-smoothstep(.004,lipWidth,across))*taper;
+    crescent*=1.-smoothstep(.1,.35,abs(id-1.)+abs(variety));
+    fringe=max(fringe,crescent);
+    float vein=across+.018*sin(5.*h+id*1.7)+.009*sin(10.*across+2.*h);
+    float ribs=.58+.24*sin(86.*vein+id)+.18*sin(143.*vein-3.*h);
+    float tissue=mix(1.45,.28,fringe)*mix(1.35,.74,thin)+.17*ribs;
+    float path=max(.34,abs(dot(n,incident)));
+    vec3 transmittance=exp(-vec3(.71,1.72,1.21)*tissue/path);
+    float available=(.34+.66*beam)*(.22+.78*lightThrough);
+    float scatter=tip*(.058+.29*fringe)*available*(.69+.31*facing)*(1.-.48*layer);
+    scatter+=crescent*(.385+.335*beam)*(.63+.37*lightThrough);
+    col+=(1.-col)*transmittance*scatter*vec3(1.,.78,.84);
   }else{
     float lines=.03*sin(155.*x+v*6.)+.025*cos(68.*x+v);
     float a=.193+.279*l+.132*rim+lines+.238*lit+.196*beam*max(0.,l);
     if(objectData.x<1.5) a*=.86-.67*smoothstep(.63,1.,v);
-    else a+=.14*abs(x)+.15*step(.96,abs(x))+.09*sin(id*32.);
-    col=mix(vec3(.074,.096,.094),vec3(.232,.311,.237),smoothstep(.01,.57,a));
-    col=mix(col,vec3(.929,.787,.427),smoothstep(.49,.969,a));
-    col+=vec3(.44,.316,.133)*pow(rim,3.)*lit*max(0.,l);
+    else a+=.048*abs(x)+.045*smoothstep(.83,1.,abs(x))+.071*sin(id*32.);
+    col=mix(vec3(.057,.069,.077),vec3(.154,.227,.194),smoothstep(.01,.57,a));
+    col=mix(col,vec3(.603,.646,.426),smoothstep(.594,1.064,a));
+    col+=vec3(.29,.243,.121)*pow(rim,3.)*lit*max(0.,l);
   }
   gl_FragColor=vec4(mix(col,vec3(.314,.55,.556),distanceTint),min(.91,distanceTint*13.));
 }
