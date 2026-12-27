@@ -28,6 +28,7 @@ const send=async (payload, expected=204, headers={}, method='POST')=>{
   });
   const response=await onRequest({request,env});
   assert.equal(response.status,expected);
+  if (expected===204) assert.equal(response.headers.get('X-Mara-River-Entries'),'1');
   assert.equal(await response.text(),'');
 };
 await send({},405,{},'GET');
@@ -38,7 +39,8 @@ await send('a'.repeat(1025),413);
 await send('[invalid',400);
 for(const bad of [{id:'X'}, {entry:'bogus'},{source:'full-referrer'}, {photos:1}, {lenses:-1},
   {photos:10000}, {seconds:1.5}, {title:'something'}, {entry:'begin'},
-  {qa:'true'}, {ready:1,entry:'begin',crossing:1},{ready:1,entry:'scene',spotted:1}]) await send(bad,400);
+  {qa:'true'}, {ready:1,entry:'begin',crossing:1},{ready:1,entry:'scene',spotted:1},
+  {ready:1,entry:'river-link#river=private'},{ready:1,entry:'river-photo',hash:'#river=private'}]) await send(bad,400);
 for(const h of [{'DNT':'1'},{'Sec-GPC':'1'},{'User-Agent':'HeadlessChrome'},{'User-Agent':'LinkedInBot'}]) await send({},204,h);
 assert.equal(db.prepare('SELECT count(*) AS n FROM sessions').get().n,0);
 const started={ready:1,entry:'begin',seconds:59,photos:2,lenses:3,spotted:1,river:1,balloon:1};
@@ -85,4 +87,16 @@ db.exec("UPDATE sessions SET opened=unixepoch()-86400*31 WHERE entry='begin'");
 assert.equal(scorecard('Last 30d')['Played at least 60 sec'],'0');
 assert.equal(scorecard('Last 7d')['60 sec / starts'],'0.0%');
 assert.equal(scorecard()['Played at least 60 sec'],'1');
+for(const entry of ['river-photo','river-link']){
+  const river={id:crypto.randomUUID(),entry,ready:1,river:1,crossing:1,photos:1};
+  await send({...river,qa:1,id:crypto.randomUUID()});
+  await send(river);
+  await send(river);
+  await send({...river,entry:'scene',photos:0});
+  const row=db.prepare('SELECT count(*) AS n, sum(photos) AS photos, sum(crossing) AS saw FROM play_counts WHERE entry=?').get(entry);
+  assert.equal(row.n,1);assert.equal(row.photos,1);assert.equal(row.saw,1);
+}
+assert.equal(report().starts,4);
+assert.equal(report().photos,4);
+assert.equal(report().saw_crossing,3);
 console.log('PASS: validation, privacy opt-outs, retries, late events, QA, duration, engagement, sources, activities and summary views.');

@@ -52,6 +52,7 @@
     let opened = false, entered = false, lastBody = '', version = 0;
     let active = 0, next = 15, timer, retry, retries = 0, stopped = false;
     let interacted = false, route = 'explore', glassesUp = false;
+    let riverEntries = false, pendingPhotos = 0;
     let lastInput = 0, lastFrame = null;
     function send() {
       clearTimeout(timer); timer = undefined;
@@ -74,6 +75,9 @@
           credentials: 'omit', referrerPolicy: 'origin', mode: 'same-origin',
           keepalive: true, cache: 'no-store'
         }).then(r => {
+          // A previous Pages Function accepts only the original entry names.
+          // Keep sending 'scene' until this endpoint acknowledges both new ones.
+          if (r.ok && r.headers?.get('X-Mara-River-Entries') === '1') riverEntries = true;
           if (sent !== version) return;
           if (r.status >= 500) lost();
           else if (!r.ok) stopped = true;
@@ -114,14 +118,23 @@
       ready() { data.ready = 1; schedule(); },
       failed() { data.failed = 1; lastFrame = null; send(); },
       pause() { lastFrame = null; },
-      photo() { if (entered) { data.photos = Math.min(9999, data.photos + 1); schedule(); } },
+      riverPhoto(fromLink) {
+        if (!entered) route = fromLink === true ? 'river-link' : 'river-photo';
+      },
+      photo() {
+        // The first action on a reopened still can itself be a shutter press.
+        // Never send that count until the first interactive frame.
+        if (entered) { data.photos = Math.min(9999, data.photos + 1); schedule(); }
+        else if (interacted && data.ready && !document.hidden) pendingPhotos = Math.min(9999, pendingPhotos + 1);
+      },
       frame(lens, spotted, night, balloon, river, crossing) {
         if (!interacted || !data.ready || document.hidden || stopped) return;
         const now = performance.now();
         const start = !entered;
         if (start) {
           entered = true;
-          data.entry = route;
+          data.entry = !riverEntries && route.startsWith('river-') ? 'scene' : route;
+          data.photos = pendingPhotos;
         }
         // Called only from a rendered, in-game frame. Do not charge a player
         // for inactive tabs, blocking dialogs, freezes or a forgotten window.
@@ -158,8 +171,8 @@
 <meta property="og:image:height" content="820">
 <meta property="og:image:alt" content="Giraffes cross the dirt track in front of the jeep at sunset, with Sekenani Gate in the side mirror.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23203328%22%2F%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2212%22%20r%3D%227%22%20fill%3D%22%23f3bb6e%22%2F%3E%3Cpath%20d%3D%22M4%2015q-1-3%204-3%201-4%207-2%204-3%208%201%205%200%205%204h-6l-5%204v4l6%202H8l6-2%201-5-6-3Zm8%200%204%202%203-2Z%22%20fill%3D%22%23fff2da%22%20fill-rule%3D%22evenodd%22%2F%3E%3C%2Fsvg%3E">
-  <script type="module" crossorigin src="./assets/index-wUu3VmpG.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CCKedDJ7.css">
+  <script type="module" crossorigin src="./assets/index-BIItIVWH.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DuooTt-h.css">
 </head>
 <body data-mode="title">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -229,6 +242,11 @@
     <button class="glass" id="selfStart">Drive yourself</button>
     <button class="glass" id="begin">Full transfer</button>
     <button class="glass" id="campStart">Start at camp</button></div>
+  <button type="button" id="riverPhotoStart">
+    <img alt="" draggable="false">
+    <span><small><svg aria-hidden="true"><use href="#camera"/></svg>Mara River crossing</small>Step into a photograph</span>
+    <svg aria-hidden="true"><use href="#arrow"/></svg>
+  </button>
 </section>
 <div id="sceneStrip" role="group" aria-label="Safari previews"><button type="button" id="reelPause" aria-label="Pause preview"><svg aria-hidden="true"><use href="#pause"/></svg></button><button type="button" id="reelSound" aria-label="Listen to the safari" title="Listen to the safari" aria-pressed="false"><svg aria-hidden="true"><use href="#mute"/></svg></button></div>
 <div id="paceHint" hidden></div>
@@ -411,7 +429,7 @@
     <p>Land cover © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://doi.org/10.5281/zenodo.7254221" target="_blank" rel="noopener">Zanaga et al., ESA WorldCover 2021 v200</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The game groups the original classes into 30 m cells to guide ground colour and planting.</p>
     <p>Sky and surface maps by <a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven</a>. Character meshes and fitted assets from MakeHuman and MPFB. These assets are CC0. The characters, conversations and sounds are original to the game. Built with Codex and <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a>.</p>
     <p>Relief produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA. All rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
-    <p>We count visits, play time and activities to improve the game. Photos, journal text and saves stay in your browser. We respect Global Privacy Control and Do Not Track. <a href="./?analytics=off">Reload without analytics</a></p>
+    <p>We count visits, play time and activities to improve the game. Photos, journal text and saves stay in your browser. Sharing a crossing sends the scene settings in the link. Our analytics never receive that link. We respect Global Privacy Control and Do Not Track. <a href="./?analytics=off">Reload without analytics</a></p>
   <p><a href="./NOTICE.txt" target="_blank" rel="noopener">Full credits and licences</a></p>
   </details>
 </dialog>
