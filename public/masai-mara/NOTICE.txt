@@ -2,6 +2,9 @@ Masai Mara
 
 A fictional interactive journey inspired by a visit in 2016. Modern map data guide the terrain. The places, people, dialogue and animal behaviour are interpreted for play. No affiliation with depicted venues is implied. This game is unsuitable for travel planning or navigation.
 
+Sound
+The ambient recordings and Naserian’s fictional voice were generated with OpenAI Sound. The game synthesizes additional sounds in Web Audio.
+
 Maps and roads
 © OpenStreetMap contributors · https://www.openstreetmap.org/copyright
 The derived vector database Mara-OpenStreetMap.json is supplied under the Open Database License 1.0.
