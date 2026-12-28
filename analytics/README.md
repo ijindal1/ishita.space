@@ -20,7 +20,7 @@ A visit is a page opening that reported in. Each reload counts separately. Loade
 
 Night drives, balloon rides and river visits count sessions. Saw crossing means a live animal was moving through the river inside the view. A photo counts once per shutter result. A focused animal through binoculars counts separately from opening the binoculars.
 
-The first interactive frame determines the entry. `river-photo` means the opening-screen crossing. `river-link` means the player interacted with a restored crossing. Merely loading a link leaves the visit unstarted. The browser falls back to `scene` if the function has not confirmed support for these categories before the first play frame. The counters never receive the link, scene settings or images. Link copies are not counted. To see total activity during visits that started through either route, run
+The first interactive frame determines the entry. `hunt` means the player interacted with the lioness encounter. Watching the direct link without any input leaves the visit unstarted. Camera angles and animal selections stay in the browser. `river-photo` means the opening-screen crossing. `river-link` means the player interacted with a restored crossing. Merely loading a link leaves the visit unstarted. The browser falls back to `scene` if the function has not confirmed support for these categories before the first play frame. The counters never receive the link, scene settings or images. Link copies are not counted. To see total activity during visits that started through either route, run
 
 ```sql
 SELECT entry, count(*) AS starts, sum(photographer) AS photographers,

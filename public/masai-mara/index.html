@@ -52,7 +52,7 @@
     let opened = false, entered = false, lastBody = '', version = 0;
     let active = 0, next = 15, timer, retry, retries = 0, stopped = false;
     let interacted = false, route = 'explore', glassesUp = false;
-    let riverEntries = false, pendingPhotos = 0;
+    let riverEntries = false, huntEntry = false, pendingPhotos = 0;
     let lastInput = 0, lastFrame = null;
     function send() {
       clearTimeout(timer); timer = undefined;
@@ -76,7 +76,8 @@
           keepalive: true, cache: 'no-store'
         }).then(r => {
           // A previous Pages Function accepts only the original entry names.
-          // Keep sending 'scene' until this endpoint acknowledges both new ones.
+          // Fall back to 'scene' until the endpoint acknowledges a new category.
+          if (r.ok && r.headers?.get('X-Mara-Hunt-Entry') === '1') huntEntry = true;
           if (r.ok && r.headers?.get('X-Mara-River-Entries') === '1') riverEntries = true;
           if (sent !== version) return;
           if (r.status >= 500) lost();
@@ -118,6 +119,9 @@
       ready() { data.ready = 1; schedule(); },
       failed() { data.failed = 1; lastFrame = null; send(); },
       pause() { lastFrame = null; },
+      hunt() {
+        if (!entered) route = 'hunt';
+      },
       riverPhoto(fromLink) {
         if (!entered) route = fromLink === true ? 'river-link' : 'river-photo';
       },
@@ -133,7 +137,8 @@
         const start = !entered;
         if (start) {
           entered = true;
-          data.entry = !riverEntries && route.startsWith('river-') ? 'scene' : route;
+          const supported = route === 'hunt' ? huntEntry : !route.startsWith('river-') || riverEntries;
+          data.entry = supported ? route : 'scene';
           data.photos = pendingPhotos;
         }
         // Called only from a rendered, in-game frame. Do not charge a player
@@ -171,8 +176,8 @@
 <meta property="og:image:height" content="820">
 <meta property="og:image:alt" content="Giraffes cross the dirt track in front of the jeep at sunset, with Sekenani Gate in the side mirror.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23203328%22%2F%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2212%22%20r%3D%227%22%20fill%3D%22%23f3bb6e%22%2F%3E%3Cpath%20d%3D%22M4%2015q-1-3%204-3%201-4%207-2%204-3%208%201%205%200%205%204h-6l-5%204v4l6%202H8l6-2%201-5-6-3Zm8%200%204%202%203-2Z%22%20fill%3D%22%23fff2da%22%20fill-rule%3D%22evenodd%22%2F%3E%3C%2Fsvg%3E">
-  <script type="module" crossorigin src="./assets/index-C8in80Oz.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DGtE6vu-.css">
+  <script type="module" crossorigin src="./assets/index-Bjn0OGLq.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DU8uDBSl.css">
 </head>
 <body data-mode="title">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -242,11 +247,18 @@
     <button class="glass" id="selfStart">Drive yourself</button>
     <button class="glass" id="begin">Full transfer</button>
     <button class="glass" id="campStart">Start at camp</button></div>
+  <div class="encounters">
   <button type="button" id="riverPhotoStart">
     <img alt="" draggable="false">
     <span><small><svg aria-hidden="true"><use href="#camera"/></svg>Mara River crossing</small>Step into a photograph</span>
     <svg aria-hidden="true"><use href="#arrow"/></svg>
   </button>
+  <button type="button" id="huntStart">
+    <img alt="" draggable="false">
+    <span><small><svg aria-hidden="true"><use href="#target"/></svg>On the plains</small>The lioness hunt</span>
+    <svg aria-hidden="true"><use href="#arrow"/></svg>
+  </button>
+  </div>
 </section>
 <div id="sceneStrip" role="group" aria-label="Safari previews"><button type="button" id="reelPause" aria-label="Pause preview"><svg aria-hidden="true"><use href="#pause"/></svg></button><button type="button" id="reelSound" aria-label="Listen to the safari" title="Listen to the safari" aria-pressed="false"><svg aria-hidden="true"><use href="#mute"/></svg></button></div>
 <div id="paceHint" hidden></div>

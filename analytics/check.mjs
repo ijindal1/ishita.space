@@ -29,6 +29,7 @@ const send=async (payload, expected=204, headers={}, method='POST')=>{
   const response=await onRequest({request,env});
   assert.equal(response.status,expected);
   if (expected===204) assert.equal(response.headers.get('X-Mara-River-Entries'),'1');
+  if (expected===204) assert.equal(response.headers.get('X-Mara-Hunt-Entry'),'1');
   assert.equal(await response.text(),'');
 };
 await send({},405,{},'GET');
@@ -99,4 +100,10 @@ for(const entry of ['river-photo','river-link']){
 assert.equal(report().starts,4);
 assert.equal(report().photos,4);
 assert.equal(report().saw_crossing,3);
+await send({entry:'hunt',ready:1,qa:1,id:crypto.randomUUID()});
+assert.equal(report().starts,4);
+await send({entry:'hunt',ready:1,id:crypto.randomUUID()});
+assert.equal(report().starts,5);
+assert.equal(report().saw_crossing,3);
+assert.equal(report().photos,4);
 console.log('PASS: validation, privacy opt-outs, retries, late events, QA, duration, engagement, sources, activities and summary views.');
