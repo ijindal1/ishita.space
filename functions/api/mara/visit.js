@@ -3,10 +3,11 @@
 const reply = status => new Response(null, {
   status,
   headers: { 'Cache-Control':'no-store', 'X-Robots-Tag':'noindex', 'Allow':'POST',
-    'X-Mara-River-Entries':'1', 'X-Mara-Hunt-Entry':'1', 'X-Mara-Elephant-Entry':'1' }
+    'X-Mara-River-Entries':'1', 'X-Mara-Hunt-Entry':'1', 'X-Mara-Elephant-Entry':'1',
+    'X-Mara-Wildlife-Entry':'1' }
 });
 const channels = new Set(['YC','X','Direct / unknown','Website','Instagram','LinkedIn','Other']);
-const entries = new Set(['none','begin','resume','scene','explore','river-photo','river-link','hunt','elephants']);
+const entries = new Set(['none','begin','resume','scene','explore','river-photo','river-link','hunt','elephants','wildlife']);
 const bits = ['qa','ready','failed','spotted','night','balloon','river','crossing'];
 const keys = new Set(['id','v','source','entry','seconds','lenses','photos',...bits]);
 const natural = (x,limit) => Number.isSafeInteger(x) && x >= 0 && x <= limit;

@@ -31,6 +31,7 @@ const send=async (payload, expected=204, headers={}, method='POST')=>{
   if (expected===204) assert.equal(response.headers.get('X-Mara-River-Entries'),'1');
   if (expected===204) assert.equal(response.headers.get('X-Mara-Hunt-Entry'),'1');
   if (expected===204) assert.equal(response.headers.get('X-Mara-Elephant-Entry'),'1');
+  if (expected===204) assert.equal(response.headers.get('X-Mara-Wildlife-Entry'),'1');
   assert.equal(await response.text(),'');
 };
 await send({},405,{},'GET');
@@ -42,6 +43,7 @@ await send('[invalid',400);
 for(const bad of [{id:'X'}, {entry:'bogus'},{source:'full-referrer'}, {photos:1}, {lenses:-1},
   {photos:10000}, {seconds:1.5}, {title:'something'}, {entry:'begin'},
   {qa:'true'}, {ready:1,entry:'begin',crossing:1},{ready:1,entry:'scene',spotted:1},
+  {ready:1,entry:'wildlife',moment:'private'},{ready:1,entry:'wildlife',hash:'#cubs'},
   {ready:1,entry:'elephants',angle:0},{ready:1,entry:'elephants#elephants=private'},
   {ready:1,entry:'river-link#river=private'},{ready:1,entry:'river-photo',hash:'#river=private'}]) await send(bad,400);
 for(const h of [{'DNT':'1'},{'Sec-GPC':'1'},{'User-Agent':'HeadlessChrome'},{'User-Agent':'LinkedInBot'}]) await send({},204,h);
@@ -111,6 +113,12 @@ assert.equal(report().starts,5);
 const herd={entry:'elephants',ready:1,id:crypto.randomUUID()};
 await send(herd);await send(herd);
 assert.equal(report().starts,6);
+await send({entry:'wildlife',ready:1,qa:1,id:crypto.randomUUID()});
+assert.equal(report().starts,6);
+const wildlife={entry:'wildlife',ready:1,id:crypto.randomUUID()};
+await send(wildlife);await send(wildlife);await send({...wildlife,entry:'elephants'});
+assert.equal(report().starts,7);
+assert.equal(db.prepare("SELECT count(*) AS n FROM play_counts WHERE entry='wildlife'").get().n,1);
 assert.equal(report().saw_crossing,3);
 assert.equal(report().photos,4);
 console.log('PASS: validation, privacy opt-outs, retries, late events, QA, duration, engagement, sources, activities and summary views.');
