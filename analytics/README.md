@@ -20,12 +20,12 @@ A visit is a page opening that reported in. Each reload counts separately. Loade
 
 Night drives, balloon rides and river visits count sessions. Saw crossing means a live animal was moving through the river inside the view. A photo counts once per shutter result. A focused animal through binoculars counts separately from opening the binoculars.
 
-The first interactive frame determines the entry. `hunt` means the player interacted with the lioness encounter. Watching the direct link without any input leaves the visit unstarted. Camera angles and animal selections stay in the browser. `river-photo` means the opening-screen crossing. `river-link` means the player interacted with a restored crossing. Merely loading a link leaves the visit unstarted. The browser falls back to `scene` if the function has not confirmed support for these categories before the first play frame. The counters never receive the link, scene settings or images. Link copies are not counted. To see total activity during visits that started through either route, run
+The first interactive frame determines the entry. `hunt` means the player interacted with the lioness encounter. `elephants` means they used the direct link to the herd or a shared view of the pair. `river-photo` means the opening-screen crossing. `river-link` means the player interacted with a restored crossing. A link left open without any input leaves the visit unstarted. Selecting a replay later keeps the original entry. The browser falls back to `scene` if the function has not confirmed support for these categories before the first play frame. The counters never receive the link, camera angles, replay time or images. Link copies are not counted. To see total activity during visits that started through these routes, run
 
 ```sql
 SELECT entry, count(*) AS starts, sum(photographer) AS photographers,
        sum(photos) AS photos, sum(crossing) AS saw_crossing
-FROM play_counts WHERE entry IN ('river-photo','river-link') GROUP BY entry;
+FROM play_counts WHERE entry IN ('river-photo','river-link','hunt','elephants') GROUP BY entry;
 ```
 
 A known source tag takes priority over the immediate referrer. Visitors who open X, then YC, then the game will usually register as YC or direct/unknown. Do not add the visits from the website traffic report to these totals. Private browsing, network interruptions, blockers and privacy preferences can prevent reporting. These are browser reports, not a census of unique people.
