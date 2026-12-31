@@ -30,9 +30,10 @@ export function sunlight(){
     sun.updateMatrixWorld();
     light.sunMatrix.value.multiplyMatrices(sun.projectionMatrix,sun.matrixWorldInverse);
     weather.lightTime.value=t;
-    // Long breaks in the clouds. Pause and reduced motion freeze this clock.
+    // Long breaks in the clouds, which never take the daylight down too far.
+    // Pause and reduced motion freeze this clock.
     const opening=.58*Math.cos(.302*t-.42)+.28*Math.sin(.467*t+.44)+.14*Math.cos(.147*t);
-    weather.radiance.value=.725+.275*opening;
+    weather.radiance.value=.82+.18*opening;
   }
 
   function cast(renderer,world){

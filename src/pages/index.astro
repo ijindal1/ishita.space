@@ -1,36 +1,51 @@
 ---
-const works = [
+// Up to four highlights fit on the first screen. Everything else goes in the lists below.
+const highlights = [
   {
     title:'How we got into YC',
     note:'Four rejections, two\u00a0interviews, and finally a yes.',
-    url:'https://ishitajindal.substack.com/p/4-rejections-2-interviews-and-finally',
-    label:'Read on Substack'
+    links:[
+      {label:'Read on Substack',url:'https://ishitajindal.substack.com/p/4-rejections-2-interviews-and-finally',icon:'out'}
+    ]
   },
   {
     title:'Masai Mara',
     note:'I turned my 2016 safari in Kenya into a game.',
-    url:'https://ishita.space/masai-mara/',
-    label:'YC Astra Games',
-    listing:'https://astra-games.ycombinator.com/g/masai-mara-1ra'
+    links:[
+      {label:'Play the game',url:'https://ishita.space/masai-mara/',icon:'across'},
+      {label:'YC Astra Games',url:'https://astra-games.ycombinator.com/g/masai-mara-1ra',icon:'out'}
+    ]
   }
 ];
-const contacts = [
-  ['Email','mailto:ishita@memory.store'],
-  ['X','https://x.com/IshitaJindal17'],
-  ['LinkedIn','https://linkedin.com/in/ishitajindal'],
-  ['GitHub','https://github.com/ijindal1'],
-  ['memories.new','https://memories.new'],
+// The names along the bottom. Newest first.
+const sections = [
+  {name:'Writing',items:[
+    {title:'How we got into YC',url:'https://ishitajindal.substack.com/p/4-rejections-2-interviews-and-finally',detail:'Apr 2026'}
+  ]},
+  {name:'Projects',items:[
+    {title:'Masai Mara',url:'https://ishita.space/masai-mara/',detail:'A game'},
+    {title:'memories.new',url:'https://memories.new',detail:'A quiz'}
+  ]},
+  {name:'Contact',items:[
+    {title:'Email',url:'mailto:ishita@memory.store'},
+    {title:'X',url:'https://x.com/IshitaJindal17'},
+    {title:'LinkedIn',url:'https://linkedin.com/in/ishitajindal'},
+    {title:'GitHub',url:'https://github.com/ijindal1'}
+  ]}
 ];
+const id = (name:string) => 'list-'+name.toLowerCase();
 ---
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#216a70" />
+  <meta name="theme-color" content="#51777d" />
   <title>Ishita Jindal</title>
   <meta name="description" content="I’m Ishita, co-founder of Memory Store. Read how we got into YC or play Masai Mara, a game I made about my safari in Kenya." />
   <link rel="alternate" type="application/rss+xml" title="Ishita Jindal on Substack" href="https://ishitajindal.substack.com/feed" />
+  <link rel="preload" href="/fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" width="0" height="0">
@@ -41,262 +56,250 @@ const contacts = [
   <div class="garden">
     <canvas tabindex="0" role="button" aria-label="Sweep across the tulips to stir the breeze. Click a flower or press Enter to open it."></canvas>
   </div>
+  <div class="dusk"></div>
+  <div class="shade"></div>
   <section id="index" aria-label="Ishita Jindal">
     <header>
       <h1 id="name">Ishita <span class="last">Jindal</span></h1>
       <p>Co-founder of <a href="https://memory.store">Memory Store<svg class="arrow" aria-hidden="true"><use href="#out"/></svg></a></p>
     </header>
-    <div class="works" id="works">
-      {works.slice(0,2).map(({title,note,url,label,listing}) => (
+    <div class="works" id="works" data-count={highlights.length}>
+      {highlights.map(({title,note,links}) => (
         <article>
-          <h2>{listing ? <a href={url} aria-label={title+' game'}>{title}<svg class="arrow long" aria-hidden="true"><use href="#across"/></svg></a> : title}</h2>
+          <h2>{title}</h2>
           <p>{note}</p>
           <nav aria-label={title}>
-            <a class={listing ? 'secondary' : 'primary'} href={listing || url} aria-label={listing ? 'View '+title+' on '+label : 'Read '+title+' on Substack'}>
-              {label}<svg class="arrow" aria-hidden="true"><use href="#out"/></svg>
-            </a>
+            {links.map(({label,url,icon},i) => (
+              <a class={i ? 'secondary' : 'primary'} href={url} aria-label={label+', '+title}>{label}<svg class:list={['arrow',{long:icon==='across'}]} aria-hidden="true"><use href={'#'+icon}/></svg></a>
+            ))}
           </nav>
         </article>
       ))}
     </div>
-    <footer>
-        {works.length>2 && <>
-          <button popovertarget="archive" id="all-work">All work</button>
-          <nav popover="auto" id="archive" aria-label="All work">
-            {works.map(({title,url})=><a href={url}>{title}<svg class="arrow" aria-hidden="true"><use href="#out"/></svg></a>)}
-          </nav>
-        </>}
-        <button id="links" hidden aria-controls="menu" aria-expanded="false">
-          Menu <svg class="plus" aria-hidden="true" viewBox="0 0 16 16"><path d="M2 8h12M8 2v12"/></svg>
-        </button>
-        <div id="menu">
-          <nav aria-label="Contact and profiles">
-            {contacts.map(([label,href]) => <a href={href}>{label}<svg class="arrow" aria-hidden="true"><use href="#out"/></svg></a>)}
-          </nav>
-          <p id="hint">Sweep across the flowers to stir a breeze. Tap a tulip to open it.</p>
-        </div>
-    </footer>
   </section>
+  <footer id="sections">
+    {sections.map(({name,items}) => (
+      <ul id={id(name)} aria-label={name}>
+        {items.map(({title,url,detail}) => <li><a href={url}>{title}</a>{detail && <small>{detail}</small>}</li>)}
+      </ul>
+    ))}
+    <nav aria-label="Sections">
+      {sections.map(({name}) => (
+        <button type="button" aria-expanded="false" aria-controls={id(name)}>{name}<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8"/></svg></button>
+      ))}
+    </nav>
+  </footer>
 </main>
+<noscript>
+  <!-- Without scripts the garden is a picture, and the contact links take the place of the names. -->
+  <style is:inline>#sections nav{display:none!important}#list-contact{visibility:visible!important;opacity:1!important;transform:none!important;bottom:max(3.8svh,28px)!important}</style>
+</noscript>
+<script is:inline>
+// The names open their lists, with or without the garden.
+(() => {
+  const main=document.querySelector('main');
+  const names=[...document.querySelectorAll('#sections button')];
+  const list=name=>document.getElementById(name.getAttribute('aria-controls'));
+  const opened=()=>names.find(name=>name.getAttribute('aria-expanded')==='true');
+  function show(chosen){
+    for(const name of names){
+      name.setAttribute('aria-expanded',String(name===chosen));
+      list(name).classList.toggle('open',name===chosen);
+    }
+    main.classList.toggle('reading',!!chosen);
+  }
+  for(const name of names)name.addEventListener('click',()=>show(name===opened()?null:name));
+  addEventListener('keydown',e=>{
+    const name=opened();
+    if(e.key==='Escape'&&name){show(null);name.focus()}
+  });
+  document.querySelector('.garden').addEventListener('click',()=>{if(opened())show(null)});
+})();
+</script>
 <script>
 import {startGarden} from '../garden/index.js';
 const canvas=document.querySelector('canvas')!;
-const links=document.querySelector<HTMLButtonElement>('#links')!;
-const menu=document.querySelector<HTMLElement>('#menu')!;
-const footer=document.querySelector('footer')!;
-function setMenu(open:boolean){
-  links.setAttribute('aria-expanded',String(open));
-  menu.hidden=!open;
-}
-setMenu(false);
-links.hidden=false;
-links.addEventListener('click',()=>setMenu(menu.hidden));
-document.addEventListener('pointerdown',e=>{
-  if(!footer.contains(e.target as Node))setMenu(false);
-});
-footer.addEventListener('focusout',e=>{
-  if(!footer.contains(e.relatedTarget as Node))setMenu(false);
-});
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!menu.hidden){setMenu(false);links.focus()}
-});
-startGarden(canvas).catch(()=>{
-  document.getElementById('hint')!.hidden=true;
-  canvas.hidden=true;
-});
+startGarden(canvas).catch(()=>{canvas.hidden=true});
 </script>
 <style>
-@font-face{font-family:Inter;src:url('/fonts/inter.ttf') format('truetype');font-weight:100 900;font-display:swap}
-@font-face{font-family:Lora;src:url('/fonts/lora.ttf') format('truetype');font-weight:400 700;font-display:swap}
+@font-face{font-family:Newsreader;src:url('/fonts/newsreader.woff2') format('woff2');font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:Newsreader;src:url('/fonts/newsreader-italic.woff2') format('woff2');font-weight:200 800;font-style:italic;font-display:swap}
 
 :root{
-  --copy:Inter,Arial,sans-serif;--ui:var(--copy);
-  --ink:#24371b;--hair:color-mix(in srgb,currentColor 40%,transparent);
-  --name:clamp(62px,min(8.4vw,14svh),170px);
-  --title:clamp(32px,min(3.15vw,5.8svh),62px);
-  --text:clamp(15px,min(1.21vw,2.25svh),23px);
-  --label:clamp(13px,min(1.04vw,1.96svh),19px);
-  --edge:clamp(24px,5.7vw,144px);
+  --serif:Newsreader,"Iowan Old Style",Georgia,serif;
+  --copy:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --ink:#fff7e1;--ground:#1d1a1c;
+  --name:clamp(48px,4.45vw,90px);
+  --title:clamp(23px,1.8vw,38px);
+  --text:clamp(14.5px,1.04vw,20px);
+  --label:clamp(15.5px,1.11vw,22px);
 
   --top:max(5.4svh,calc(env(safe-area-inset-top) + 10px));
+  --edge:clamp(24px,5.7vw,144px);
+  --side:calc(var(--edge) + min(2vw,36px));
+  /* From the bottom of the screen to the top of the row of names, with air above it. */
+  --foot:max(3.8svh,28px);
+  --bar:calc(var(--label) * 1.4 + var(--foot) + clamp(20px,3.9svh,42px));
+  /* Where two gathered highlights start, and how far down their last links are. */
+  --gap:clamp(20px,3.6svh,42px);
+  --start:calc(var(--top) + 2.1svh + var(--name) * 1.05 + var(--text) * 1.55 + clamp(28px,5.6svh,64px));
+  --notes:calc(var(--text) * 6.3);
+  --span:calc(var(--title) * 2.2 + var(--notes) + var(--label) * 3.4 + var(--gap));
 }
 *{box-sizing:border-box}
-body,h1,h2,p{margin:0}
-body{background:#88c4c4;color:var(--ink);font:425 var(--text)/1.45 var(--copy);-webkit-font-smoothing:antialiased}
+html,body{height:100%;overflow:hidden}
+body,h1,h2,p,ul{margin:0}
+ul{list-style:none;padding:0}
+body{background:var(--ground);color:var(--ink);font:400 var(--text)/1.4 var(--copy);-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
-::selection{background:#f5e5ae;color:var(--ink)}
+::selection{background:#f5e5ae;color:#1f2830;text-shadow:none}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
 .symbols{position:absolute}
 a,button{font:inherit;letter-spacing:inherit;color:inherit;text-decoration:none;touch-action:manipulation}
-button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:none;border:0;padding:0;min-height:44px}
+button{cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
-canvas:focus-visible{outline-offset:-5px}
-.garden,.garden::after,canvas{position:fixed;inset:0;width:100%;height:100%}
 
-.garden{
-  background:50% 46% / cover url('/left-poster.jpg');
-  --glow:radial-gradient(ellipse 37vw 47svh at 9% 48%,#def8edc5,transparent);
-}
-canvas{touch-action:pinch-zoom}
-canvas{opacity:0;transition:opacity .36s}
+/* The garden fills one screen. Its lower tulips rise from below the frame into shadow. */
+main{position:relative;height:100svh;overflow:hidden}
+.garden,canvas{position:absolute;inset:0;width:100%;height:100%}
+.garden{background:50% 50% / cover url('/garden/still-wide.webp')}
+canvas{touch-action:pinch-zoom;opacity:0;transition:opacity .36s}
 canvas.ready{opacity:1}
-.garden::after{
-  content:"";pointer-events:none;
-  background:radial-gradient(ellipse 40vw 32svh at 13% 13%,#d5f6e6a0,transparent),
-    var(--glow),radial-gradient(ellipse 23vw 16svh at 93% 5%,#d4f3e787,transparent),
-    linear-gradient(transparent 84%,#0b172063);
+canvas:focus-visible{outline-offset:-5px}
+.dusk,.shade{position:absolute;inset:0;pointer-events:none}
+.dusk{
+  mix-blend-mode:multiply;background-blend-mode:multiply;
+  /* Shade stays close behind the name, the highlights and their last links, so daylight reaches the rest of the sky. */
+  background:
+    radial-gradient(ellipse calc(var(--name) * 6.2) calc(var(--name) * 2.1) at calc(var(--side) + var(--name) * 2.2) calc(var(--top) + var(--name) * 1.12),#bfced4 0 16%,#c9d6da 38%,#dce5e7 62%,#f1f4f5 84%,#fff 100%),
+    radial-gradient(ellipse calc(var(--label) * 28) calc(var(--span) * .84) at calc(var(--side) + var(--label) * 1.8) calc(var(--start) + var(--span) * .37),#8299a6 0 24%,#92a7b2 42%,#bccad1 64%,#e7ecee 85%,#fff 100%),
+    radial-gradient(ellipse calc(var(--label) * 24) calc(var(--span) * .48) at calc(var(--side) + var(--label) * 7) calc(var(--start) + var(--span) * .95),#7a93a0 0 18%,#8aa1ad 37%,#b3c4cc 58%,#e3eaed 81%,#fff 100%),
+    linear-gradient(#fff 66%,#e4e2e8 75%,#a7a5af 85.5%,#64626d 93.2%,#45454f 100%);
 }
-section{position:relative;min-height:100svh;min-height:100dvh;pointer-events:none}
-section :is(a,button,[popover],#menu){pointer-events:auto}
-header{position:absolute;left:var(--edge);top:calc(var(--top) + 2.1svh)}
+/* Falls behind an open list */
+.shade{top:40svh;background:linear-gradient(#16171d00,#16171dcc 42%,#16171df2);opacity:0;transition:opacity .5s}
+.reading .shade{opacity:1}
+
+#index{position:relative;height:100%;pointer-events:none}
+#index a{pointer-events:auto}
+header,article{text-shadow:0 0 9px #0320335c,0 1px 15px #00101e52}
+header p,article p{text-shadow:0 0 6px #03203380,0 1px 14px #00101e6b}
+header{position:absolute;left:var(--side);top:calc(var(--top) + 2.1svh)}
 h1{
-  font:400 calc(var(--name) * .78)/1.02 Lora,Georgia,serif;letter-spacing:-.024em;
-  word-spacing:.012em;font-kerning:normal;font-synthesis:none;margin-left:-.035em;white-space:nowrap;
+  font:italic 360 var(--name)/1.05 var(--serif);font-optical-sizing:auto;font-synthesis:none;
+  letter-spacing:-.032em;word-spacing:.09em;white-space:nowrap;
 }
 h1 .last{display:inline-block}
-h1 .last::first-letter{letter-spacing:-.003em}
-header p{font-size:1.07em;letter-spacing:-.021em;margin-top:.64em}
-header a{display:inline-flex;align-items:baseline;gap:.23em;border-bottom:1px solid var(--hair);line-height:1.32}
+header p{letter-spacing:-.012em;margin-top:.15em}
+header a{display:inline-flex;align-items:baseline;gap:.23em;border-bottom:1px solid color-mix(in srgb,currentColor 40%,transparent);line-height:1.32}
 .arrow{display:inline-block;width:.77em;height:.77em;transition:transform .26s;stroke-width:1.65}
 .arrow.long{width:1.1em}
 
+/* Phones, tablets and narrow windows: the highlights gather under the name. */
 .works{
-  position:absolute;left:var(--edge);top:32.7svh;width:max(19.7vw,286px);
-  display:grid;gap:clamp(32px,6.1svh,88px);
+  position:absolute;left:var(--side);
+  top:var(--start);display:grid;gap:var(--gap);transition:opacity .35s;
 }
-/* Keep the last link legible where the distant fir meets the lines of type.
-   Attach the light to the end of the copy, including when the lines wrap. */
-@media(min-aspect-ratio:86/100){
-  .works::before{
-    content:"";position:absolute;pointer-events:none;
-    bottom:calc(-12svh - 19px);left:-12vw;width:max(37vw,325px);height:29svh;
-    background:radial-gradient(ellipse closest-side at 41% 51%,#cef0e5cf 0%,#cceedfc4 27%,transparent);
-  }
-}
-h2 a{position:relative;display:inline-block}
-h2 .arrow{position:absolute;top:32%;left:calc(100% + .38em);opacity:0;width:.71em;height:.52em;transition:opacity .23s,transform .24s}
-h2 a:is(:focus-visible,:hover) .arrow{opacity:1;transform:translateX(3px)}
-h2 a::after{content:"";position:absolute;inset:-.2em 0}
+.reading .works{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 article{position:relative}
-h2{font:530 calc(var(--title) * .76)/1.15 var(--copy);letter-spacing:-.038em}
-article p{letter-spacing:-.01em;line-height:1.4;margin-top:.46em;max-width:28ch;text-wrap:balance}
-article nav{margin-top:1.03em;display:flex;align-items:baseline;gap:1.28em;font:540 var(--label)/1.45 var(--ui);letter-spacing:-.012em}
-nav a{display:inline-flex;align-items:baseline;gap:.4em}
-article nav a{border-bottom:1px solid color-mix(in srgb,currentColor 50%,transparent);padding-bottom:.08em}
+h2{font:405 var(--title)/1.1 var(--serif);font-optical-sizing:auto;letter-spacing:-.02em;word-spacing:.04em;white-space:nowrap}
+article p{letter-spacing:-.01em;margin-top:.35em;max-width:28ch;text-wrap:balance}
+article nav{
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:.3em 1.05em;margin-top:.62em;
+  font:425 var(--label)/1.3 var(--serif);letter-spacing:-.005em;
+}
+article a{display:inline-flex;align-items:baseline;gap:.4em;white-space:nowrap;border-bottom:1px solid color-mix(in srgb,currentColor 50%,transparent);padding-bottom:.08em}
+/* The first link covers its whole highlight. The second sits above it. */
 .primary::after{content:"";position:absolute;inset:-.36em}
-
 .secondary{position:relative}
 .secondary::before{content:"";position:absolute;inset:-.8em 0 -.8em -.4em}
-footer{position:absolute;top:var(--top);right:var(--edge);z-index:1;display:flex;gap:1.4em;align-items:center}
-#links,#all-work{font:530 max(14px,var(--label))/1.1 var(--ui);gap:.55em}
-#links .plus{width:1em;height:1em;transition:transform .28s}
-#links[aria-expanded=true] .plus{transform:rotate(45deg)}
-#menu,#archive{
-  position:absolute;padding:8px 19px;background:#fff9ed;color:var(--ink);
-  border-radius:5px;box-shadow:0 7px 30px #122f382c;
-  font:480 14px/1.4 var(--ui);max-height:calc(100svh - var(--top) - 68px);overflow:auto;
+
+/* Only the names, along the bottom */
+#sections nav{position:absolute;left:var(--side);bottom:var(--foot);display:flex;gap:2.4em;font:425 calc(var(--label) * 1.1)/1.27 var(--serif)}
+#sections button{position:relative;letter-spacing:-.005em;transition:opacity .3s}
+#sections button::before{content:"";position:absolute;inset:-13px -.9em}
+#sections button:focus-visible{outline-width:1.5px;outline-offset:5px;border-radius:2px}
+#sections button svg{position:absolute;left:calc(100% + .42em);top:.36em;width:.6em;height:.6em;stroke-width:1.5;opacity:0;transition:opacity .3s}
+#sections button[aria-expanded=true]{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em}
+#sections button[aria-expanded=true] svg{opacity:.8}
+.reading #sections button[aria-expanded=false]{opacity:.55}
+
+/* What a name opens. A long list scrolls by itself. */
+#sections ul{
+  position:absolute;left:var(--side);right:var(--edge);bottom:var(--bar);max-height:46svh;
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#fff7e14d transparent;
+  font:405 var(--title)/1.2 var(--serif);letter-spacing:-.018em;
+  visibility:hidden;opacity:0;transform:translateY(14px);transition:opacity .25s,transform .25s,visibility 0s .25s;
 }
-#menu{top:calc(100% + 5px);right:0;width:min(248px,88vw)}
-@media(max-width:540px), (max-width:850px) and (max-aspect-ratio:86/100){
-  #menu{top:max(14svh,78px);max-height:calc(100svh - var(--top) - max(14svh,78px) - 12px)}
-}
-#archive{position:fixed;inset:calc(var(--top) + 48px) var(--edge) auto auto;border:0;margin:0;max-width:90vw}
-:is(#menu,#archive) a{display:flex;align-items:center;min-height:43px}
-:is(#menu,#archive) a{justify-content:space-between;gap:20px}
-:is(#menu,#archive) a+a{border-top:1px solid color-mix(in srgb,currentColor 15%,transparent)}
-#hint{font-size:13px;letter-spacing:-.01em;padding:10px 0 7px;border-top:1px solid color-mix(in srgb,currentColor 15%,transparent)}
-#links[hidden]+#menu #hint{display:none}
-#links[hidden]+#menu{position:static;width:auto;background:none;box-shadow:none;padding:0}
-#links[hidden]+#menu nav{display:flex;gap:12px;flex-wrap:wrap}
-#links[hidden]+#menu a{border:none;font-size:13px;gap:.2em}
+#sections ul.open{visibility:visible;opacity:1;transform:none;transition:opacity .45s .22s,transform .6s .16s cubic-bezier(.3,.7,.2,1),visibility 0s}
+#sections #list-contact{display:flex;flex-wrap:wrap;gap:0 1.15em}
+#sections li{padding:.24em 0;text-wrap:balance}
+#sections li a:focus-visible{outline-width:1.5px;outline-offset:3px}
+#sections small{font:400 var(--text)/1 var(--copy);letter-spacing:0;opacity:.75;margin-left:.75em;white-space:nowrap}
+
 @media(hover:hover){
-  footer :is(a,button):hover,article a:hover{text-decoration:underline; text-underline-offset:.22em}
-  nav a:hover .arrow,header a:hover .arrow{transform:translate(2px,-2px)}
-  article nav a:hover{border-color:currentColor;text-decoration:none}
+  article a:hover .arrow,header a:hover .arrow{transform:translate(2px,-2px)}
+  article a:hover{border-color:currentColor}
   article:has(.primary:hover) h2{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
+  #sections button:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em}
+  #sections li a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em}
 }
-@media(min-aspect-ratio:17/10) and (min-height:641px){
-  .works{top:30.2svh;gap:5.1svh}
-}
-@media(max-width:1200px){
-  .works{width:max(22vw,224px)}
-}
-@media(max-width:1080px){
-  :root{--title:3.58vw;--edge:5vw;--name:min(9.4vw,13svh)}
-  .works{width:max(24.7vw,219px)}
-  article nav{gap:1.12em}
-}
-@media(max-width:850px){
-  :root{--edge:4.7vw;--text:14px;--label:13px}
-  .works{width:max(27vw,204px);gap:5svh}
-  article p{font-size:14px}
-  article nav{margin-top:.75em;gap:.9em}
-}
+
+@media(max-width:1080px){:root{--edge:5vw}}
+@media(max-width:850px){:root{--edge:4.7vw}}
 @media(max-height:640px) and (min-aspect-ratio:86/100){
-  :root{
-    --top:max(3svh,env(safe-area-inset-top));--edge:5vw;
-    --text:clamp(12px,1.78vw,15px);--label:clamp(12px,1.48vw,14px);
-    --name:min(10vw,14.4svh);--title:min(3.8vw,6.5svh)
-  }
+  :root{--edge:5vw;--top:max(3svh,env(safe-area-inset-top));--notes:0px}
   article p{display:none}
-  header p{margin-top:.42em}
-  article nav{margin-top:.64em;gap:1em}
-  .works{top:32.5svh;gap:6svh}
 }
-@media(max-width:680px) and (min-aspect-ratio:86/100){
-  article p{font-size:13px}
-  :root{--edge:4vw;--title:max(16.5px,3.65vw);--text:12px;--label:12px}
-  article nav{gap:.75em}
-  .works{width:max(29vw,145px)}
-  header p{font-size:12px}
+@media(max-width:680px) and (min-aspect-ratio:86/100){:root{--edge:4vw}}
+@media(max-width:570px) and (min-aspect-ratio:86/100){.secondary::before{top:-.45em}}
+@media(orientation:landscape) and (max-height:535px){
+  :root{--name:min(12svh,6vw);--title:22px;--label:15px;--text:13.5px}
 }
-@media(max-width:570px) and (min-aspect-ratio:86/100){
-  article nav{gap:.6em;flex-wrap:wrap}
-  .secondary::before{top:-.45em}
-  .works{width:max(32vw,134px)}
+@media(orientation:portrait) and (max-width:1050px){
+  :root{--name:min(10.1vw,66px);--title:clamp(21px,6.1vw,34px);--label:clamp(15px,4.2vw,19px);--text:clamp(13.5px,3.73vw,17px)}
 }
 @media(max-aspect-ratio:86/100){
-  :root{
-    --top:max(5svh,calc(env(safe-area-inset-top) + 12px));--edge:6.3vw;
-    --name:min(14.3vw,8.8svh);--title:min(6.42vw,4.25svh);
-    --text:clamp(14px,min(3.74vw,1.9svh),20px);--label:clamp(13px,min(3.35vw,1.73svh),17px)
-  }
-  .garden{background-image:url('/left-portrait.jpg');background-position:83% 54%;
-    --glow:radial-gradient(ellipse 63vw 45svh at 19% 40%,#dbfae8cd,transparent)}
-  .garden::after{
-    background:radial-gradient(ellipse 69vw 22svh at 26% 5%,#d3f5e9b8,transparent),
-      radial-gradient(ellipse 25vw 15svh at 89% 7%,#d4f3e778,transparent),
-      var(--glow),linear-gradient(transparent 84%,#07161d6b)
-  }
+  :root{--edge:6.3vw;--side:var(--edge);--top:max(5svh,calc(env(safe-area-inset-top) + 12px))}
+  .garden{background-image:url('/garden/still-tall.webp')}
   header{top:var(--top)}
-  header p{font-size:1em;margin-top:max(.49em,.095 * var(--name))}
-  .works{top:23.6svh;width:min(54.5vw,33.5svh);gap:4.4svh}
-  article p{font-size:var(--text);letter-spacing:-.018em;margin-top:.42em;line-height:1.32;max-width:25ch}
-  article nav{margin-top:.71em;gap:1.1em;white-space:nowrap}
-  #archive{top:calc(var(--top) + 50px)}
-}
-@media(max-aspect-ratio:86/100),(max-width:570px){
-  #links{gap:.38em;font-size:13px}
-  #menu{padding-inline:15px}
+  article p{max-width:25ch}
+  #sections nav{font-size:calc(var(--label) * 1.12);gap:2.1em}
 }
 @media(max-aspect-ratio:86/100) and (max-height:720px){
-  :root{--top:max(4svh,env(safe-area-inset-top));--edge:5.6vw}
-  article p{font-size:13px}
-  article nav{margin-top:.6em;gap:.86em}
+  :root{--edge:5.6vw;--top:max(4svh,env(safe-area-inset-top))}
 }
 @media(max-aspect-ratio:86/100) and (max-height:620px){
+  :root{--notes:0px}
   article p{display:none}
-  .works{top:26svh;gap:5.6svh}
 }
-@media(max-width:355px){
-  :root{--label:12px}
-  article nav{gap:.82em}
+
+/* Computers: one row near the ground, on four columns, with the name alone in the sky. */
+@media(min-width:1000px) and (min-aspect-ratio:11/10) and (min-height:560px){
+  header,article,header p,article p{text-shadow:0 1px 13px #00101e42}
+  .dusk{background-blend-mode:normal;background:
+    radial-gradient(ellipse 30vw 22svh at 14% 13%,#cad4dc 0 40%,#cad4dc00 100%),
+    linear-gradient(#fff 48%,#e2e0e6 60%,#a9a7b2 71%,#74727e 80%,#4e4d58 89%,#3b3b46 100%)}
+  .works{top:auto;right:var(--edge);bottom:var(--bar);grid-template-columns:repeat(4,minmax(0,1fr));gap:0 2.2vw}
+  article:first-child{grid-column-start:2}
+  [data-count="4"] article:first-child{grid-column-start:1}
+  /* Titles, lines and links share rows, so a long title can wrap without pushing its neighbours out of step. */
+  article{display:grid;grid-row:span 3;grid-template-rows:subgrid}
+  h2{align-self:end;white-space:normal;text-wrap:balance}
+  article nav{align-content:start}
+  [data-count="4"] article nav{gap:.3em .8em}
 }
-@media(max-width:300px){
-  header p{font-size:12px}
-  article nav{gap:.6em;font-size:11px}
+/* With one or two highlights the last column is free, so links can stay on one line. */
+@media(min-width:1150px) and (min-aspect-ratio:11/10) and (min-height:560px){
+  :is([data-count="1"],[data-count="2"]) article nav{flex-wrap:nowrap}
 }
-@media(prefers-reduced-motion:reduce){#hint{display:none}*,*::after{transition:none!important}}
+/* Three or four highlights on a small screen leave out the notes, so the tulip keeps its room. */
+@media not all and (min-width:1000px) and (min-aspect-ratio:11/10) and (min-height:560px){
+  :is([data-count="3"],[data-count="4"]) article p{display:none}
+  :is([data-count="3"],[data-count="4"]) article nav{margin-top:.34em}
+  .works:is([data-count="3"],[data-count="4"]){gap:clamp(15px,2.35svh,30px)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
 </body>
 </html>

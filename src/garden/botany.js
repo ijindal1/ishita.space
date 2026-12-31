@@ -82,7 +82,7 @@ void main(){
   // Reconstruct the neutral silhouette within this plant's cone of view.
   // Keep a little foreshortening and real parallax as the lens drifts.
   if(organ.x<.5){
-    vec3 root=modelMatrix[3].xyz;
+    vec3 root=modelMatrix[3].xyz-cameraPosition;
     float k=length(modelMatrix[0].xyz);
     q.xy+=.91*position.z*(root.xy+q.xy*k)/root.z;
   }

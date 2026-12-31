@@ -58,7 +58,7 @@ export async function startGarden(canvas){
     mesh.scale.setScalar(size);
     world.add(mesh);
     flowers.push({mesh,seed,size,x,y,h,stem:stemState(seed,h),open:0,opening:0,
-      until:-1,touched:-10,lastPuff:-10,screen:new Vector2(x,y)});
+      until:-1,touched:-10,lastPuff:-10,screen:new Vector2(x,y),visibleH:h});
   }
   const portrait=()=>width/height<=.86;
   function layout(){
@@ -67,32 +67,34 @@ export async function startGarden(canvas){
     for(const g of grains)g.clear();
     const aspect=width/height;
     camera.aspect=aspect;camera.updateProjectionMatrix();
-    // Look up from below the flower heads. Keep just a sliver of the field.
+    // Look up from below the flower heads. The far field stays in the shadow at the bottom.
     const wide=smoothstep(aspect,.86,1.62);
     distance.material.uniforms.aspect.value=aspect;
     const crop=lerp(.392,.815,smoothstep(aspect,.4,1.68));
     panorama.repeat.set(crop,.874);
     panorama.offset.set(.322-crop*.39,.106);
+    // Both layouts have the same three flowers. The outer two rise from below
+    // the frame, and drift outward as the camera comes into the garden.
+    const copy=document.getElementById('works').getBoundingClientRect();
     if(portrait()){
-      // Leave clear sky behind the last link on short screens.
-      const copy=document.getElementById('works').getBoundingClientRect();
-      const y=(copy.bottom+22)/height;
-      const h=min(aspect*.642,.392);
-      const center=max(.535,y+.54*h);
-      plant(7,.711,center,h,-.222,0,3.9,62,0);
-      plant(32,.033,.943,min(aspect*.467,.267),.098,1,5.4,38,.034);
-      plant(57,.864,center+h*.627,min(aspect*.406,.22),-.115,-.72,7.2,36,.055);
+      // Leave room for the stem, also at the nearest point.
+      const h=min(aspect*.556,.348,(.86-(copy.bottom+22)/height)/1.2);
+      const y=max(.553,(copy.bottom+22)/height+.54*h);
+      plant(7,.625,y,h,-.244,0,3.9,62,0);
+      // Two tulips close to the viewer rise from below the screen into the light.
+      plant(32,.10,.89,min(aspect*.465,.3),.113,1,4.7,56,.02);
+      plant(57,.93,.955,min(aspect*.39,.25),-.104,-.72,5.4,50,.03);
     }else{
-      // Let the large cup obscure part of a receding bloom.
-      const panoramic=smoothstep(aspect,1.65,2.32);
-      const x=lerp(.708,.633,wide)-.042*panoramic;
-      const h=min(aspect*.385,.565)+.078*panoramic;
-      const y=lerp(.49,.462,wide)-.009*panoramic;
-      plant(7,x,y,h,-.228,0,3.9,62,0);
-      plant(57,x+.306*h/aspect,y+.672*h,min(aspect*.227,.328)+.038*panoramic,
-        -.102,-.72,6.85,42,.057);
-      const bank=lerp(.368,.26,wide)-.04*panoramic;
-      plant(32,bank,1.001,min(aspect*.29,.389),.094,1,5.5,44,.032);
+      const panoramic=smoothstep(aspect,1.63,2.34);
+      const x=lerp(.706,.638,wide)-.042*panoramic;
+      const h=min(aspect*.352,.482)+.054*panoramic;
+      const y=lerp(.505,.485,wide)+.004*panoramic;
+      plant(7,x,y,h,-.246,0,3.9,62,0);
+      // Two tulips close to the viewer rise from below the screen into the light,
+      // one on either side of the words.
+      const red=min(aspect*.27,.435),pink=min(aspect*.22,.35);
+      plant(32,.283-.6*red/aspect,.872,red,.113,1,5.2,56,.02);
+      plant(57,.748+.55*pink/aspect,.89,pink,-.104,-.72,6.2,50,.03);
     }
     air.reset();
   }
@@ -119,7 +121,7 @@ export async function startGarden(canvas){
     let best=null;
     for(const flower of flowers){
       const dx=(p.x-flower.screen.x)*width/height,dy=p.y-flower.screen.y;
-      if(hypot(dx,dy)<flower.h*.59 && (!best||flower.mesh.position.z>best.mesh.position.z)) best=flower;
+      if(hypot(dx,dy)<flower.visibleH*.57 && (!best||flower.mesh.position.z>best.mesh.position.z)) best=flower;
     }
     return best;
   }
@@ -182,11 +184,27 @@ export async function startGarden(canvas){
     const dt=paused?0:min(.075,(now-previous)*.001||.016);
     previous=now;seconds+=dt;
     air.advance(seconds);
-    // The lens is independent of pointer position, even during long strokes.
-    const push=.5-.5*cos(seconds*.246+.29*sin(seconds*.395));
-    camera.position.set(.031*sin(seconds*.215),.021*sin(seconds*.257),
-      -.292*push+.032*sin(seconds*.344));
-    camera.lookAt(0,0,-8.1);
+    // Shallow dolly with a slower, off-axis glide. These periods slip
+    // across each other so the return path changes from one pass to the next.
+    const t=seconds;
+    const wave=.5-.5*cos(.218*t+.29*sin(.337*t)+.17*sin(.086*t));
+    const push=wave*(.63+.37*wave)*(.936+.064*cos(.133*t-1.77));
+    const hero=flowers[0], a=camera.aspect, tall=portrait();
+    const span=2*Math.tan(camera.fov*Math.PI/360);
+    const z0=-hero.mesh.position.z;
+    const approach=(tall?.57:.795)*push;
+    const z=z0-approach;
+    const sideways=.028*sin(.322*t+.48*sin(.191*t))+.013*sin(.519*t)+.018*sin(.133*t);
+    const shiftX=tall?.068:lerp(.047,.028,smoothstep(a,1.35,2.2));
+    // As a wide window gets shorter, ease off the upward tilt so the
+    // upper petal still has daylight above it at the nearest point.
+    const shiftY=tall?.032:-lerp(.067,.095,smoothstep(a,.86,1.66))+.051*smoothstep(a,1.68,2.28);
+    const tx=hero.x+push*shiftX+sideways*(tall?.81:1.);
+    const ty=hero.y+push*shiftY+.008*sin(.38*t+.32*sin(.147*t));
+    camera.position.set(
+      ((hero.x-.5)*z0-(tx-.5)*z)*span*a,
+      ((.5-hero.y)*z0-(.5-ty)*z)*span,
+      -approach);
     camera.updateMatrixWorld();
     update(camera,panorama,seconds);
     for(const f of flowers){
@@ -194,7 +212,8 @@ export async function startGarden(canvas){
       const p=seed*.58,u=mesh.material.uniforms;
       const [breeze,windLeaf,windZ,breath]=drift(seconds,x,seed,f.h);
       const {stem}=f;
-      const pressure=air.strength(x*width/height,f.y,f.h,seconds);
+      f.visibleH=f.h*mesh.position.z/(mesh.position.z-camera.position.z);
+      const pressure=air.strength(f.screen.x*width/height,f.screen.y,f.visibleH,seconds);
       // The flower emits once per pass, even if the hand has already moved on.
       if(dt>0 && seconds-f.touched<.19 && seconds-f.lastPuff>1.05 &&
           f.until<seconds && hypot(pressure.x,pressure.y)>.22){

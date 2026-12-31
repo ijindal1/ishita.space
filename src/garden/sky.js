@@ -105,13 +105,17 @@ void main(){
   sky=mix(sky,vec3(.988,.883,.633),litCloud*(.37+.24*halo)*cover);
   // Diffuse glow through cloud. No solid solar disc.
   sky=mix(sky,vec3(.987,.935,.778),halo*(.14+.32*edge)*cover);
+  // On tall screens the upper sky fills half the page, so daylight reaches it
+  // too, a little more on the open side away from the words.
+  float upper=(1.-step(.86,aspect))*smoothstep(.40,.80,st.y);
+  sky=mix(sky,sky*1.26+vec3(.045,.05,.04),upper*mix(.42,1.,smoothstep(.38,.85,st.x)));
   // Aerial perspective lifts the darkest trees into a cool mist, while
   // the lower band of flowers retains its purple and mossy green shadows.
   vec3 ground=base*vec3(.949,.871,1.067);
   ground=mix(ground,vec3(.326,.562,.58),.24-.16*field);
   ground+=vec3(.133,.111,.047)*exp(-beam.x*beam.x*9.)*cover*(1.-.68*field);
   vec3 ink=mix(ground,sky,air);
-  ink=mix(ink,ink*vec3(.778,.815,.883)+vec3(.015,.014,.032),smoothstep(.35,.96,st.x));
+  ink=mix(ink,ink*vec3(.778,.815,.883)+vec3(.015,.014,.032),smoothstep(.35,.96,st.x)*(1.-.75*upper));
   ink=treeline(ink);
   gl_FragColor=vec4(ink,1.);
 }`;
