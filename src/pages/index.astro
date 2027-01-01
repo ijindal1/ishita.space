@@ -176,6 +176,14 @@ canvas:focus-visible{outline-offset:-5px}
     radial-gradient(ellipse calc(var(--label) * 24) calc(var(--span) * .48) at calc(var(--side) + var(--label) * 7) calc(var(--start) + var(--span) * .95),#7a93a0 0 18%,#8aa1ad 37%,#b3c4cc 58%,#e3eaed 81%,#fff 100%),
     linear-gradient(#fff 66%,#e4e2e8 75%,#a7a5af 85.5%,#64626d 93.2%,#45454f 100%);
 }
+/* The sky is deeper on wide screens, so the words need less shade. Phones held sideways keep it. */
+@media(min-aspect-ratio:86/100) and (min-height:536px){
+  .dusk{background:
+    radial-gradient(ellipse calc(var(--name) * 6.2) calc(var(--name) * 2.1) at calc(var(--side) + var(--name) * 2.2) calc(var(--top) + var(--name) * 1.12),#dbe4e7 0 16%,#e2e9eb 38%,#edf1f2 62%,#f8fafa 84%,#fff 100%),
+    radial-gradient(ellipse calc(var(--label) * 30) calc(var(--span) * .92) at calc(var(--side) + var(--label) * 2) calc(var(--start) + var(--span) * .45),#b0c0c8 0 18%,#bccad0 38%,#d3dde0 60%,#eef2f3 82%,#fff 100%),
+    radial-gradient(ellipse calc(var(--label) * 22) calc(var(--span) * .46) at calc(var(--side) + var(--label) * 8) calc(var(--start) + var(--span) * .95),#b3c3cb 0 18%,#bfcdd3 37%,#d6dfe3 58%,#eff3f4 81%,#fff 100%),
+    linear-gradient(#fff 66%,#e4e2e8 75%,#a7a5af 85.5%,#64626d 93.2%,#45454f 100%)}
+}
 /* Falls behind an open list */
 .shade{top:40svh;background:linear-gradient(#16171d00,#16171dcc 42%,#16171df2);opacity:0;transition:opacity .5s}
 .reading .shade{opacity:1}
@@ -195,7 +203,7 @@ header a{display:inline-flex;align-items:baseline;gap:.23em;border-bottom:1px so
 .arrow{display:inline-block;width:.77em;height:.77em;transition:transform .26s;stroke-width:1.65}
 .arrow.long{width:1.1em}
 
-/* Phones, tablets and narrow windows: the highlights gather under the name. */
+/* The highlights gather under the name, on every screen. */
 .works{
   position:absolute;left:var(--side);
   top:var(--start);display:grid;gap:var(--gap);transition:opacity .35s;
@@ -274,31 +282,10 @@ article a{display:inline-flex;align-items:baseline;gap:.4em;white-space:nowrap;b
   article p{display:none}
 }
 
-/* Computers: one row near the ground, on four columns, with the name alone in the sky. */
-@media(min-width:1000px) and (min-aspect-ratio:11/10) and (min-height:560px){
-  header,article,header p,article p{text-shadow:0 1px 13px #00101e42}
-  .dusk{background-blend-mode:normal;background:
-    radial-gradient(ellipse 30vw 22svh at 14% 13%,#cad4dc 0 40%,#cad4dc00 100%),
-    linear-gradient(#fff 48%,#e2e0e6 60%,#a9a7b2 71%,#74727e 80%,#4e4d58 89%,#3b3b46 100%)}
-  .works{top:auto;right:var(--edge);bottom:var(--bar);grid-template-columns:repeat(4,minmax(0,1fr));gap:0 2.2vw}
-  article:first-child{grid-column-start:2}
-  [data-count="4"] article:first-child{grid-column-start:1}
-  /* Titles, lines and links share rows, so a long title can wrap without pushing its neighbours out of step. */
-  article{display:grid;grid-row:span 3;grid-template-rows:subgrid}
-  h2{align-self:end;white-space:normal;text-wrap:balance}
-  article nav{align-content:start}
-  [data-count="4"] article nav{gap:.3em .8em}
-}
-/* With one or two highlights the last column is free, so links can stay on one line. */
-@media(min-width:1150px) and (min-aspect-ratio:11/10) and (min-height:560px){
-  :is([data-count="1"],[data-count="2"]) article nav{flex-wrap:nowrap}
-}
-/* Three or four highlights on a small screen leave out the notes, so the tulip keeps its room. */
-@media not all and (min-width:1000px) and (min-aspect-ratio:11/10) and (min-height:560px){
-  :is([data-count="3"],[data-count="4"]) article p{display:none}
-  :is([data-count="3"],[data-count="4"]) article nav{margin-top:.34em}
-  .works:is([data-count="3"],[data-count="4"]){gap:clamp(15px,2.35svh,30px)}
-}
+/* Three or four highlights leave out the notes, so the tulip keeps its room. */
+:is([data-count="3"],[data-count="4"]) article p{display:none}
+:is([data-count="3"],[data-count="4"]) article nav{margin-top:.34em}
+.works:is([data-count="3"],[data-count="4"]){gap:clamp(15px,2.35svh,30px)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
 </body>

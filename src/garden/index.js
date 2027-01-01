@@ -91,7 +91,7 @@ export async function startGarden(canvas){
       const y=lerp(.505,.485,wide)+.004*panoramic;
       plant(7,x,y,h,-.246,0,3.9,62,0);
       // Two tulips close to the viewer rise from below the screen into the light,
-      // one on either side of the words.
+      // one on either side.
       const red=min(aspect*.27,.435),pink=min(aspect*.22,.35);
       plant(32,.283-.6*red/aspect,.872,red,.113,1,5.2,56,.02);
       plant(57,.748+.55*pink/aspect,.89,pink,-.104,-.72,6.2,50,.03);
